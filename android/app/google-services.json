@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "158664845302",
+    "project_id": "mendit-65e55",
+    "storage_bucket": "mendit-65e55.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:158664845302:android:e086d276f09d02c73ac9d7",
+        "android_client_info": {
+          "package_name": "com.example.mendit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSDrBBPuP01_nl70bidji63B-zNE8t6oI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

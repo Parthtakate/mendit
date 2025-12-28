@@ -1,0 +1,33 @@
+# ===== Flutter =====
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+
+# ===== Android =====
+android/.gradle/
+android/local.properties
+android/app/build/
+
+# ===== iOS =====
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/ephemeral/
+
+# ===== macOS =====
+macos/Flutter/ephemeral/
+
+# ===== Linux =====
+linux/flutter/ephemeral/
+
+# ===== Windows =====
+windows/flutter/ephemeral/
+
+# ===== Generated =====
+pubspec.lock
