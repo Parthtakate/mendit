@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
-import 'main.dart'; // for Service model
-import 'booking_summary_screen.dart'; // <-- make sure this file exists
+import '../models/service.dart';
+import '../models/booking.dart';
+import 'booking_summary_screen.dart';
 
 class BookingScreen extends StatefulWidget {
   final Service service;
 
-  const BookingScreen({super.key, required this.service});
+  const BookingScreen({
+    super.key,
+    required this.service,
+  });
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
@@ -22,8 +26,8 @@ class _BookingScreenState extends State<BookingScreen> {
   DateTime? selectedDate;
   TimeOfDay? selectedTime;
 
-  Future pickDate() async {
-    DateTime? date = await showDatePicker(
+  Future<void> pickDate() async {
+    final date = await showDatePicker(
       context: context,
       initialDate: DateTime.now().add(const Duration(days: 1)),
       firstDate: DateTime.now(),
@@ -31,22 +35,18 @@ class _BookingScreenState extends State<BookingScreen> {
     );
 
     if (date != null) {
-      setState(() {
-        selectedDate = date;
-      });
+      setState(() => selectedDate = date);
     }
   }
 
-  Future pickTime() async {
-    TimeOfDay? time = await showTimePicker(
+  Future<void> pickTime() async {
+    final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.now(),
     );
 
     if (time != null) {
-      setState(() {
-        selectedTime = time;
-      });
+      setState(() => selectedTime = time);
     }
   }
 
@@ -60,18 +60,21 @@ class _BookingScreenState extends State<BookingScreen> {
       return;
     }
 
-    // Go to booking summary screen instead of directly confirming
+    final booking = Booking(
+      service: widget.service,
+      customerName: nameController.text.trim(),
+      phone: phoneController.text.trim(),
+      address: addressController.text.trim(),
+      description: descriptionController.text.trim(),
+      date: selectedDate!,
+      time: selectedTime!,
+    );
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => BookingSummaryScreen(
-          service: widget.service,
-          name: nameController.text.trim(),
-          phone: phoneController.text.trim(),
-          address: addressController.text.trim(),
-          description: descriptionController.text.trim(),
-          date: selectedDate!,
-          time: selectedTime!,
+          booking: booking,
         ),
       ),
     );
@@ -135,58 +138,26 @@ class _BookingScreenState extends State<BookingScreen> {
               ),
               const SizedBox(height: 16),
 
-              // DATE PICKER
+              // DATE
               InkWell(
                 onTap: pickDate,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.black26),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_month),
-                      const SizedBox(width: 10),
-                      Text(
-                        selectedDate == null
-                            ? "Select Date"
-                            : "${selectedDate!.day}-${selectedDate!.month}-${selectedDate!.year}",
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                    ],
-                  ),
+                child: _PickerTile(
+                  icon: Icons.calendar_month,
+                  text: selectedDate == null
+                      ? "Select Date"
+                      : "${selectedDate!.day}-${selectedDate!.month}-${selectedDate!.year}",
                 ),
               ),
               const SizedBox(height: 16),
 
-              // TIME PICKER
+              // TIME
               InkWell(
                 onTap: pickTime,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.black26),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.access_time),
-                      const SizedBox(width: 10),
-                      Text(
-                        selectedTime == null
-                            ? "Select Time"
-                            : selectedTime!.format(context),
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                    ],
-                  ),
+                child: _PickerTile(
+                  icon: Icons.access_time,
+                  text: selectedTime == null
+                      ? "Select Time"
+                      : selectedTime!.format(context),
                 ),
               ),
               const SizedBox(height: 16),
@@ -205,7 +176,6 @@ class _BookingScreenState extends State<BookingScreen> {
               ),
               const SizedBox(height: 24),
 
-              // SUBMIT BUTTON
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -216,6 +186,34 @@ class _BookingScreenState extends State<BookingScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PickerTile extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _PickerTile({
+    required this.icon,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.black26),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon),
+          const SizedBox(width: 10),
+          Text(text, style: const TextStyle(fontSize: 16)),
+        ],
       ),
     );
   }

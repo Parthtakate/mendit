@@ -1,28 +1,19 @@
 import 'package:flutter/material.dart';
-import 'main.dart'; // for Service model
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../models/booking.dart';
 
 class BookingSummaryScreen extends StatelessWidget {
-  final Service service;
-  final String name;
-  final String phone;
-  final String address;
-  final String description;
-  final DateTime date;
-  final TimeOfDay time;
+  final Booking booking;
 
   const BookingSummaryScreen({
     super.key,
-    required this.service,
-    required this.name,
-    required this.phone,
-    required this.address,
-    required this.description,
-    required this.date,
-    required this.time,
+    required this.booking,
   });
 
   Future<void> _confirmBooking(BuildContext context) async {
-    // fake loading
+    // Show loader
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -31,25 +22,46 @@ class BookingSummaryScreen extends StatelessWidget {
       ),
     );
 
-    await Future.delayed(const Duration(seconds: 2));
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        throw Exception("User not logged in");
+      }
 
-    if (context.mounted) {
-      Navigator.pop(context); // close dialog
+      final bookingsRef = FirebaseFirestore.instance
+          .collection('user')
+          .doc(user.uid)
+          .collection('bookings');
+
+      await bookingsRef.add(booking.toMap());
+
+      if (!context.mounted) return;
+
+      Navigator.pop(context); // close loader
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (_) => BookingSuccessScreen(
-            service: service,
-            date: date,
-            time: time,
+            booking: booking,
           ),
         ),
       );
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.pop(context); // close loader
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Failed to place booking: $e"),
+          ),
+        );
+      }
     }
   }
 
   String get formattedDate =>
-      "${date.day}-${date.month}-${date.year}";
+      "${booking.date.day}-${booking.date.month}-${booking.date.year}";
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +75,7 @@ class BookingSummaryScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              service.name,
+              booking.service.name,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -89,9 +101,10 @@ class BookingSummaryScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text("Name: $name"),
-                    Text("Phone: $phone"),
-                    Text("Address: $address"),
+                    Text("Name: ${booking.customerName}"),
+                    Text("Phone: ${booking.phone}"),
+                    Text("Address: ${booking.address}"),
+
                     const SizedBox(height: 16),
                     const Text(
                       "Booking Time",
@@ -102,7 +115,8 @@ class BookingSummaryScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text("Date: $formattedDate"),
-                    Text("Time: ${time.format(context)}"),
+                    Text("Time: ${booking.time.format(context)}"),
+
                     const SizedBox(height: 16),
                     const Text(
                       "Problem Description",
@@ -113,23 +127,22 @@ class BookingSummaryScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      description.isEmpty
+                      booking.description.isEmpty
                           ? "No description provided."
-                          : description,
+                          : booking.description,
                     ),
                   ],
                 ),
               ),
             ),
+
             const Spacer(),
 
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.pop(context); // go back to edit form
-                    },
+                    onPressed: () => Navigator.pop(context),
                     child: const Text("Edit Details"),
                   ),
                 ),
@@ -150,19 +163,15 @@ class BookingSummaryScreen extends StatelessWidget {
 }
 
 class BookingSuccessScreen extends StatelessWidget {
-  final Service service;
-  final DateTime date;
-  final TimeOfDay time;
+  final Booking booking;
 
   const BookingSuccessScreen({
     super.key,
-    required this.service,
-    required this.date,
-    required this.time,
+    required this.booking,
   });
 
   String get formattedDate =>
-      "${date.day}-${date.month}-${date.year}";
+      "${booking.date.day}-${booking.date.month}-${booking.date.year}";
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +192,7 @@ class BookingSuccessScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              "Your ${service.name} booking is confirmed!",
+              "Your ${booking.service.name} booking is confirmed!",
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 20,
@@ -192,7 +201,7 @@ class BookingSuccessScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              "Scheduled on $formattedDate at ${time.format(context)}.",
+              "Scheduled on $formattedDate at ${booking.time.format(context)}.",
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -205,7 +214,6 @@ class BookingSuccessScreen extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {
-                  // Pop everything and go back to home
                   Navigator.popUntil(context, (route) => route.isFirst);
                 },
                 child: const Text("Back to Home"),
