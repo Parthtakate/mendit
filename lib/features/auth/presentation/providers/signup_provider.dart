@@ -31,23 +31,26 @@ class SignupNotifier extends StateNotifier<SignupState> {
     required String name,
     required String email,
     required String password,
-    required String role,
   }) async {
     state = state.copyWith(status: SignupStatus.loading);
 
+    UserCredential? credential;
+
     try {
-      final credential =
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      // 1️⃣ Create auth user
+      credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
 
       final uid = credential.user!.uid;
 
+      // 2️⃣ Create Firestore user profile (ROLE IS FIXED)
       await FirebaseFirestore.instance.collection('users').doc(uid).set({
         'name': name,
         'email': email,
-        'role': role,
+        'role': 'user', // 🔒 enforced
         'createdAt': FieldValue.serverTimestamp(),
       });
 
@@ -58,9 +61,14 @@ class SignupNotifier extends StateNotifier<SignupState> {
         errorMessage: e.message ?? 'Signup failed',
       );
     } catch (_) {
+      // 🔥 Rollback auth user ONLY if it was created
+      try {
+        await credential?.user?.delete();
+      } catch (_) {}
+
       state = state.copyWith(
         status: SignupStatus.error,
-        errorMessage: 'Something went wrong',
+        errorMessage: 'Account creation failed. Please try again.',
       );
     }
   }

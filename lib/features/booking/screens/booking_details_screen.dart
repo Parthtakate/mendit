@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import 'booking_details_screen.dart';
+
+import '../models/booking_model.dart';
 
 class BookingDetailsScreen extends StatelessWidget {
   final String bookingId;
-  final Map<String, dynamic> booking;
+  final BookingModel booking;
 
   const BookingDetailsScreen({
     super.key,
@@ -42,8 +43,6 @@ class BookingDetailsScreen extends StatelessWidget {
     if (confirm != true) return;
 
     await FirebaseFirestore.instance
-        .collection('user')
-        .doc(user.uid)
         .collection('bookings')
         .doc(bookingId)
         .update({
@@ -58,8 +57,14 @@ class BookingDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = DateTime.parse(booking['date']);
-    final formattedDate = DateFormat('dd MMM yyyy').format(date);
+    final formattedDate =
+    DateFormat('dd MMM yyyy').format(booking.date);
+
+    final formattedTime =
+        '${booking.hour.toString().padLeft(2, '0')}:${booking.minute.toString().padLeft(2, '0')}';
+
+    final formattedPrice =
+    booking.price.toStringAsFixed(0);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
@@ -73,21 +78,21 @@ class BookingDetailsScreen extends StatelessWidget {
         child: Column(
           children: [
             _card(
-              booking['serviceName'],
+              booking.serviceName,
               [
-                _row("Status", booking['status']),
+                _row("Status", booking.status),
                 _row("Date", formattedDate),
-                _row("Time", booking['time']),
-                _row("Price", "₹${booking['price']}"),
+                _row("Time", formattedTime),
+                _row("Price", "₹$formattedPrice"),
               ],
             ),
             const SizedBox(height: 16),
             _card(
               "Customer details",
               [
-                _row("Name", booking['customerName']),
-                _row("Phone", booking['phone']),
-                _row("Address", booking['address']),
+                _row("Name", booking.customerName),
+                _row("Phone", booking.phone),
+                _row("Address", booking.address),
               ],
             ),
             const SizedBox(height: 16),
@@ -95,8 +100,8 @@ class BookingDetailsScreen extends StatelessWidget {
               "Problem description",
               [
                 Text(
-                  booking['description']?.toString().isNotEmpty == true
-                      ? booking['description']
+                  booking.description.isNotEmpty
+                      ? booking.description
                       : "No description provided",
                 ),
               ],
@@ -104,7 +109,7 @@ class BookingDetailsScreen extends StatelessWidget {
             const SizedBox(height: 32),
 
             // 🔴 Cancel button (only if pending)
-            if (booking['status'] == 'pending')
+            if (booking.status == 'pending')
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
@@ -141,9 +146,13 @@ class BookingDetailsScreen extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title,
-            style: const TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w700)),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 12),
         ...children,
       ],
@@ -155,11 +164,15 @@ class BookingDetailsScreen extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Text(label,
-              style: const TextStyle(color: Colors.black54)),
+          child: Text(
+            label,
+            style: const TextStyle(color: Colors.black54),
+          ),
         ),
-        Text(value,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
       ],
     ),
   );

@@ -1,62 +1,41 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../models/booking_model.dart';
+import '../providers/my_bookings_provider.dart';
 import 'booking_details_screen.dart';
 
-class MyBookingsScreen extends StatelessWidget {
+class MyBookingsScreen extends ConsumerWidget {
   const MyBookingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-
-    if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Please log in again')),
-      );
-    }
-
-    final bookingsStream = FirebaseFirestore.instance
-        .collection('user')
-        .doc(user.uid)
-        .collection('bookings')
-        .orderBy('createdAt', descending: true)
-        .snapshots();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bookingsAsync = ref.watch(myBookingsProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Bookings'),
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: bookingsStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (snapshot.hasError) {
-            return const Center(child: Text('Failed to load bookings'));
-          }
-
-          final docs = snapshot.data!.docs;
-
-          if (docs.isEmpty) {
+      body: bookingsAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(),
+        ),
+        error: (error, _) => const Center(
+          child: Text('Failed to load bookings'),
+        ),
+        data: (bookings) {
+          if (bookings.isEmpty) {
             return const _EmptyBookings();
           }
 
           return ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: docs.length,
+            itemCount: bookings.length,
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (_, i) {
-              final doc = docs[i];
-              final data = doc.data() as Map<String, dynamic>;
-
               return _BookingCard(
-                bookingId: doc.id,
-                data: data,
+                booking: bookings[i],
               );
             },
           );
@@ -71,18 +50,24 @@ class MyBookingsScreen extends StatelessWidget {
 // ───────────────────────────────────────────
 
 class _BookingCard extends StatelessWidget {
-  final String bookingId;
-  final Map<String, dynamic> data;
+  final BookingModel booking;
 
   const _BookingCard({
-    required this.bookingId,
-    required this.data,
+    required this.booking,
   });
 
   @override
   Widget build(BuildContext context) {
-    final date = DateTime.parse(data['date']);
-    final formattedDate = DateFormat('dd MMM yyyy').format(date);
+    final theme = Theme.of(context);
+
+    final formattedDate =
+    DateFormat('dd MMM yyyy').format(booking.date);
+
+    final formattedTime =
+        '${booking.hour.toString().padLeft(2, '0')}:${booking.minute.toString().padLeft(2, '0')}';
+
+    final formattedPrice =
+    booking.price.toStringAsFixed(0);
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -91,14 +76,14 @@ class _BookingCard extends StatelessWidget {
           context,
           MaterialPageRoute(
             builder: (_) => BookingDetailsScreen(
-              bookingId: bookingId,
-              booking: data,
+              bookingId: booking.id,
+              booking: booking,
             ),
           ),
         );
       },
       child: Card(
-        elevation: 2,
+        elevation: 1.5,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -109,41 +94,52 @@ class _BookingCard extends StatelessWidget {
             children: [
               // ───── Service + Status ─────
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(
-                      data['serviceName'],
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                      booking.serviceName,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  _StatusChip(status: data['status']),
+                  _StatusChip(status: booking.status),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // ───── Date & Time ─────
+              Row(
+                children: [
+                  const Icon(Icons.schedule, size: 16, color: Colors.grey),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$formattedDate • $formattedTime',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ],
               ),
 
               const SizedBox(height: 8),
 
-              // ───── Date & Time ─────
-              Text(
-                '$formattedDate • ${data['time']}',
-                style: const TextStyle(color: Colors.grey),
-              ),
-
-              const SizedBox(height: 12),
-
               // ───── Address ─────
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.location_on,
-                      size: 16, color: Colors.grey),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 16,
+                    color: Colors.grey,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      data['address'],
+                      booking.address,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
                     ),
                   ),
                 ],
@@ -151,13 +147,18 @@ class _BookingCard extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // ───── Price ─────
-              Text(
-                '₹${data['price']}',
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
+              // ───── Price + CTA Hint ─────
+              Row(
+                children: [
+                  Text(
+                    '₹$formattedPrice',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  const Icon(Icons.chevron_right, color: Colors.grey),
+                ],
               ),
             ],
           ),
@@ -177,29 +178,40 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color color;
+    final theme = Theme.of(context);
 
-    switch (status) {
+    final safeStatus = status.isNotEmpty ? status : 'pending';
+
+    late final Color bgColor;
+    late final Color textColor;
+
+    switch (safeStatus) {
       case 'accepted':
-        color = Colors.green;
+        bgColor = Colors.green.withValues(alpha: 0.12);
+        textColor = Colors.green;
         break;
       case 'cancelled':
-        color = Colors.red;
+        bgColor = Colors.red.withValues(alpha: 0.12);
+        textColor = Colors.red;
         break;
       default:
-        color = Colors.orange;
+        bgColor = Colors.orange.withValues(alpha: 0.12);
+        textColor = Colors.orange;
     }
 
-    return Chip(
-      label: Text(
-        status.toUpperCase(),
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 11,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        safeStatus[0].toUpperCase() + safeStatus.substring(1),
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: textColor,
           fontWeight: FontWeight.w600,
         ),
       ),
-      backgroundColor: color,
     );
   }
 }

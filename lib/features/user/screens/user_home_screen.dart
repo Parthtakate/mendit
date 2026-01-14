@@ -6,6 +6,7 @@ import '../../booking/screens/booking_screen.dart';
 import '../../booking/screens/map_screen.dart';
 import '../../booking/models/service.dart';
 import '../../booking/data/services_data.dart';
+import '../../profile/presentation/screens/profile_screen.dart'; // ✅ CORRECT IMPORT
 
 class UserHomeScreen extends StatefulWidget {
   const UserHomeScreen({super.key});
@@ -24,7 +25,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   @override
   void initState() {
     super.initState();
-    _filteredServices = List.from(services); // FIX 1
+    _filteredServices = List.from(services);
     _loadSavedLocation();
   }
 
@@ -92,7 +93,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   void _onSearchChanged(String query) {
     setState(() {
       _filteredServices = query.isEmpty
-          ? List.from(services) // FIX 2
+          ? List.from(services)
           : services
           .where((s) =>
           s.name.toLowerCase().contains(query.toLowerCase()))
@@ -139,8 +140,8 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                         const EdgeInsets.fromLTRB(16, 12, 16, 24),
                         decoration: const BoxDecoration(
                           color: Colors.white,
-                          borderRadius:
-                          BorderRadius.vertical(top: Radius.circular(28)),
+                          borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(28)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,9 +278,15 @@ class _TopBar extends StatelessWidget {
         ),
         const Spacer(),
         IconButton(
-          onPressed: () =>
-              Navigator.pushNamed(context, '/profile'),
           icon: const Icon(Icons.person, color: Colors.white),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ProfileScreen(),
+              ),
+            );
+          },
         ),
       ],
     );
@@ -326,8 +333,7 @@ class _PopularServiceCard extends StatelessWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              BookingScreen(service: service),
+          builder: (_) => BookingScreen(service: service),
         ),
       ),
       child: Container(
@@ -373,8 +379,7 @@ class _ServiceCard extends StatelessWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              BookingScreen(service: service),
+          builder: (_) => BookingScreen(service: service),
         ),
       ),
       child: Container(

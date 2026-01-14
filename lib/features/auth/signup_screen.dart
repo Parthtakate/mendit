@@ -16,7 +16,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  String _selectedRole = 'user';
+  /// Provider selection is INTENT ONLY
+  String _selectedRoleIntent = 'user';
 
   @override
   void dispose() {
@@ -33,13 +34,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text.trim(),
-      role: _selectedRole,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // ✅ ref.listen MUST be inside build
     ref.listen<SignupState>(signupProvider, (previous, next) {
       if (next.status == SignupStatus.error && next.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -52,8 +51,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Account created successfully')),
         );
+
+        // 🔔 Provider intent will be handled AFTER signup
+        // e.g. onboarding / upgrade flow
         ref.read(signupProvider.notifier).reset();
-        // AuthWrapper will handle routing
       }
     });
 
@@ -167,10 +168,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   }
 
   Widget _roleButton(String label, String value) {
-    final selected = _selectedRole == value;
+    final selected = _selectedRoleIntent == value;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _selectedRole = value),
+        onTap: () => setState(() => _selectedRoleIntent = value),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           color: selected ? Colors.blue : Colors.grey.shade200,
