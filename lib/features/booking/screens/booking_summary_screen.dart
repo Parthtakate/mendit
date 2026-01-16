@@ -1,32 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/booking_draft.dart';
 import '../models/booking_model.dart';
 import '../providers/booking_provider.dart';
-
-/// ─────────────────────────────────────────
-/// Formatting helpers (single source of truth)
-/// ─────────────────────────────────────────
-extension BookingFormatting on BookingModel {
-  String get formattedDate =>
-      "${date.day}-${date.month}-${date.year}";
-
-  String get formattedTime {
-    final h = hour.toString().padLeft(2, '0');
-    final m = minute.toString().padLeft(2, '0');
-    return "$h:$m";
-  }
-}
 
 /// ─────────────────────────────────────────
 /// Booking Summary Screen
 /// ─────────────────────────────────────────
 class BookingSummaryScreen extends ConsumerStatefulWidget {
-  final BookingModel booking;
+  final BookingDraft draft;
 
   const BookingSummaryScreen({
     super.key,
-    required this.booking,
+    required this.draft,
   });
 
   @override
@@ -43,29 +30,26 @@ class _BookingSummaryScreenState
 
     ref.listenManual<AsyncValue<BookingModel?>>(
       bookingProvider,
-          (previous, next) {
+          (_, next) {
         next.whenOrNull(
-          data: (confirmedBooking) {
-            if (!mounted || confirmedBooking == null) return;
+          data: (booking) {
+            if (booking == null) return;
+
+            // reset provider before navigation
+            ref.read(bookingProvider.notifier).reset();
 
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
                 builder: (_) => BookingSuccessScreen(
-                  booking: confirmedBooking,
+                  booking: booking,
                 ),
               ),
             );
           },
-          error: (_, __) {
-            if (!mounted) return;
-
+          error: (e, _) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  "Failed to place booking. Please try again.",
-                ),
-              ),
+              SnackBar(content: Text(e.toString())),
             );
           },
         );
@@ -76,7 +60,14 @@ class _BookingSummaryScreenState
   @override
   Widget build(BuildContext context) {
     final bookingState = ref.watch(bookingProvider);
-    final booking = widget.booking;
+    final draft = widget.draft;
+
+    final formattedDate =
+        "${draft.dateUtc.day}-${draft.dateUtc.month}-${draft.dateUtc.year}";
+    final formattedTime =
+        "${draft.hour.toString().padLeft(2, '0')}:${draft.minute.toString().padLeft(2, '0')}";
+
+    final isLoading = bookingState.isLoading;
 
     return Scaffold(
       appBar: AppBar(
@@ -88,7 +79,7 @@ class _BookingSummaryScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              booking.serviceName,
+              draft.serviceName,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -114,9 +105,9 @@ class _BookingSummaryScreenState
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text("Name: ${booking.customerName}"),
-                    Text("Phone: ${booking.phone}"),
-                    Text("Address: ${booking.address}"),
+                    Text("Name: ${draft.customerName}"),
+                    Text("Phone: ${draft.phone}"),
+                    Text("Address: ${draft.address}"),
 
                     const SizedBox(height: 16),
                     const Text(
@@ -127,8 +118,8 @@ class _BookingSummaryScreenState
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text("Date: ${booking.formattedDate}"),
-                    Text("Time: ${booking.formattedTime}"),
+                    Text("Date: $formattedDate"),
+                    Text("Time: $formattedTime"),
 
                     const SizedBox(height: 16),
                     const Text(
@@ -140,9 +131,9 @@ class _BookingSummaryScreenState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      booking.description.isEmpty
+                      draft.description.isEmpty
                           ? "No description provided."
-                          : booking.description,
+                          : draft.description,
                     ),
                   ],
                 ),
@@ -151,36 +142,35 @@ class _BookingSummaryScreenState
 
             const Spacer(),
 
-            bookingState.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : Row(
+            Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed:
+                    isLoading ? null : () => Navigator.pop(context),
                     child: const Text("Edit Details"),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () {
+                    onPressed: isLoading
+                        ? null
+                        : () {
                       ref
                           .read(bookingProvider.notifier)
-                          .confirmBooking(
-                        serviceId: booking.serviceId,
-                        serviceName: booking.serviceName,
-                        price: booking.price,
-                        customerName: booking.customerName,
-                        phone: booking.phone,
-                        address: booking.address,
-                        description: booking.description,
-                        date: booking.date,
-                        hour: booking.hour,
-                        minute: booking.minute,
-                      );
+                          .confirmBooking(draft);
                     },
-                    child: const Text("Confirm Booking"),
+                    child: isLoading
+                        ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                        : const Text("Confirm Booking"),
                   ),
                 ),
               ],
@@ -205,6 +195,11 @@ class BookingSuccessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formattedDate =
+        "${booking.date.day}-${booking.date.month}-${booking.date.year}";
+    final formattedTime =
+        "${booking.hour.toString().padLeft(2, '0')}:${booking.minute.toString().padLeft(2, '0')}";
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -231,8 +226,7 @@ class BookingSuccessScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              "Scheduled on ${booking.formattedDate} "
-                  "at ${booking.formattedTime}.",
+              "Scheduled on $formattedDate at $formattedTime.",
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),

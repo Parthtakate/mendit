@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/booking_model.dart';
+import '../models/booking_draft.dart';
 import '../services/booking_service.dart';
 
 /// BookingService provider (injectable, mockable)
@@ -17,41 +18,31 @@ NotifierProvider<BookingNotifier, AsyncValue<BookingModel?>>(
 );
 
 class BookingNotifier extends Notifier<AsyncValue<BookingModel?>> {
-
   @override
   AsyncValue<BookingModel?> build() {
     return const AsyncData(null);
   }
 
   /// Called by UI to confirm a booking
-  Future<void> confirmBooking({
-    required String serviceId,
-    required String serviceName,
-    required double price,
-    required String customerName,
-    required String phone,
-    required String address,
-    required String description,
-    required DateTime date,
-    required int hour,
-    required int minute,
-  }) async {
+  Future<void> confirmBooking(BookingDraft draft) async {
     if (state.isLoading) return;
+
     state = const AsyncLoading();
 
     try {
       final bookingService = ref.read(bookingServiceProvider);
+
       final booking = await bookingService.createBooking(
-      serviceId: serviceId,
-        serviceName: serviceName,
-        price: price,
-        customerName: customerName,
-        phone: phone,
-        address: address,
-        description: description,
-        date: date,
-        hour: hour,
-        minute: minute,
+        serviceId: draft.serviceId,
+        serviceName: draft.serviceName,
+        price: draft.price,
+        customerName: draft.customerName,
+        phone: draft.phone,
+        address: draft.address,
+        description: draft.description,
+        date: draft.dateUtc,
+        hour: draft.hour,
+        minute: draft.minute,
       );
 
       state = AsyncData(booking);
@@ -59,6 +50,7 @@ class BookingNotifier extends Notifier<AsyncValue<BookingModel?>> {
       state = AsyncError(e, st);
     }
   }
+
   void reset() {
     if (state.isLoading) return;
     state = const AsyncData(null);

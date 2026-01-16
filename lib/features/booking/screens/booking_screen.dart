@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/service.dart';
-import '../models/booking_model.dart';
+import '../models/booking_draft.dart';
 import 'booking_summary_screen.dart';
 
 class BookingScreen extends StatefulWidget {
@@ -69,8 +69,10 @@ class _BookingScreenState extends State<BookingScreen> {
     );
 
     if (date != null) {
+      final utcDate = DateTime.utc(date.year, date.month, date.day);
+
       setState(() {
-        selectedDate = date;
+        selectedDate = utcDate;
         _revalidateForm();
       });
     }
@@ -99,9 +101,7 @@ class _BookingScreenState extends State<BookingScreen> {
       );
       return;
     }
-    final booking = BookingModel(
-      id: '', // generated later by Firestore
-      userId: '', // filled by BookingService
+    final draft = BookingDraft(
       serviceId: widget.service.id,
       serviceName: widget.service.name,
       price: widget.service.startingPrice,
@@ -109,17 +109,16 @@ class _BookingScreenState extends State<BookingScreen> {
       phone: phoneController.text.trim(),
       address: addressController.text.trim(),
       description: descriptionController.text.trim(),
-      date: selectedDate!,
+      dateUtc: selectedDate!, // already normalized to UTC
       hour: selectedTime!.hour,
       minute: selectedTime!.minute,
-      status: 'draft',
-      createdAt: DateTime.now(),
     );
+
 
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => BookingSummaryScreen(booking: booking),
+        builder: (_) => BookingSummaryScreen(draft: draft),
       ),
     );
   }
