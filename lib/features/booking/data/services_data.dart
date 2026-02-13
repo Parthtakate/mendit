@@ -11,7 +11,7 @@ final List<Service> services = [
     description: 'Leakage repair, pipe fixing & drainage issues',
     startingPrice: 299,
     icon: Icons.plumbing,
-    imagePath: 'assets/services/plumbing.jpg',
+    imagePath: 'assets/services/plumbing.webp',
   ),
 
   Service(
@@ -20,7 +20,7 @@ final List<Service> services = [
     description: 'Switches, wiring, lights & power issues',
     startingPrice: 249,
     icon: Icons.electrical_services,
-    imagePath: 'assets/services/electrician.jpg',
+    imagePath: 'assets/services/electrician.jpeg',
   ),
 
   Service(
@@ -29,7 +29,7 @@ final List<Service> services = [
     description: 'Furniture repair, doors & fittings',
     startingPrice: 349,
     icon: Icons.handyman,
-    imagePath: 'assets/services/carpentry.jpg',
+    imagePath: 'assets/services/carpenter.webp',
   ),
 
   Service(
@@ -49,7 +49,7 @@ final List<Service> services = [
     description: 'Complete home & deep cleaning',
     startingPrice: 799,
     icon: Icons.cleaning_services,
-    imagePath: 'assets/services/home_cleaning.jpg',
+    imagePath: 'assets/services/cleaning.jpeg',
   ),
 
   Service(
@@ -58,7 +58,7 @@ final List<Service> services = [
     description: 'Tiles, fittings & deep sanitization',
     startingPrice: 399,
     icon: Icons.bathroom,
-    imagePath: 'assets/services/bathroom_cleaning.jpg',
+    imagePath: 'assets/services/Bathroom_Cleaning.jpg',
   ),
 
   Service(
@@ -67,7 +67,7 @@ final List<Service> services = [
     description: 'Stain removal & fabric care',
     startingPrice: 499,
     icon: Icons.chair,
-    imagePath: 'assets/services/sofa_cleaning.jpg',
+    imagePath: 'assets/services/Sofa_cleaning.jpg',
   ),
 
   Service(
@@ -76,7 +76,7 @@ final List<Service> services = [
     description: 'Cockroach, mosquito & termite control',
     startingPrice: 699,
     icon: Icons.bug_report,
-    imagePath: 'assets/services/pest_control.jpg',
+    imagePath: 'assets/services/pest_cleaning.webp',
   ),
 
   // ───────── Installation Services ─────────
@@ -96,7 +96,7 @@ final List<Service> services = [
     description: 'RO installation & filter change',
     startingPrice: 449,
     icon: Icons.opacity,
-    imagePath: 'assets/services/ro_install.jpg',
+    imagePath: 'assets/services/ro_install.webp',
   ),
 
   Service(
@@ -105,7 +105,7 @@ final List<Service> services = [
     description: 'Wall mounting & setup',
     startingPrice: 499,
     icon: Icons.tv,
-    imagePath: 'assets/services/tv_install.jpg',
+    imagePath: 'assets/services/tv_install.webp',
   ),
 
   Service(
@@ -145,7 +145,7 @@ final List<Service> services = [
     description: 'Loading, shifting & assistance',
     startingPrice: 199,
     icon: Icons.people,
-    imagePath: 'assets/services/helper.jpg',
+    imagePath: 'assets/services/helper.webp',
   ),
 
   Service(
@@ -154,6 +154,6 @@ final List<Service> services = [
     description: 'Urgent plumber or electrician',
     startingPrice: 499,
     icon: Icons.warning_amber_rounded,
-    imagePath: 'assets/services/emergency.jpg',
+    imagePath: 'assets/services/emergency.webp',
   ),
 ];

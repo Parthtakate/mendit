@@ -32,6 +32,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String password,
     required String role,
   }) async {
+    print('🔥 SIGNUP METHOD CALLED');
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
@@ -39,12 +40,22 @@ class AuthRepositoryImpl implements AuthRepository {
 
     final uid = credential.user!.uid;
 
-    await _firestore.collection('users').doc(uid).set({
-      'name': name,
-      'email': email,
-      'role': role,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    print('📨 Creating Firestore user');
+    print('ROLE = $role | NAME = $name | EMAIL = $email');
+
+    try {
+      await _firestore.collection('users').doc(uid).set({
+        'name': name,
+        'email': email,
+        'role': role,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      print('✅ USER DOCUMENT CREATED');
+    } catch (e) {
+      print('❌ FIRESTORE ERROR: $e');
+    }
+
   }
 
   @override

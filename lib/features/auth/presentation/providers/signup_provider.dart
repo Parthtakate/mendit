@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../domain/auth_repository.dart';
+import '../providers/auth_repository_provider.dart';
 
 enum SignupStatus { idle, loading, success, error }
 
@@ -25,7 +26,9 @@ class SignupState {
 }
 
 class SignupNotifier extends StateNotifier<SignupState> {
-  SignupNotifier() : super(const SignupState());
+  final AuthRepository _authRepository;
+
+  SignupNotifier(this._authRepository) : super(const SignupState());
 
   Future<void> signup({
     required String name,
@@ -34,41 +37,22 @@ class SignupNotifier extends StateNotifier<SignupState> {
   }) async {
     state = state.copyWith(status: SignupStatus.loading);
 
-    UserCredential? credential;
-
     try {
-      // 1️⃣ Create auth user
-      credential = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(
+      await _authRepository.signup(
+        name: name,
         email: email,
         password: password,
+        role: 'user', // 🔒 enforced default
       );
-
-      final uid = credential.user!.uid;
-
-      // 2️⃣ Create Firestore user profile (ROLE IS FIXED)
-      await FirebaseFirestore.instance.collection('users').doc(uid).set({
-        'name': name,
-        'email': email,
-        'role': 'user', // 🔒 enforced
-        'createdAt': FieldValue.serverTimestamp(),
-      });
 
       state = state.copyWith(status: SignupStatus.success);
-    } on FirebaseAuthException catch (e) {
-      state = state.copyWith(
-        status: SignupStatus.error,
-        errorMessage: e.message ?? 'Signup failed',
-      );
-    } catch (_) {
-      // 🔥 Rollback auth user ONLY if it was created
-      try {
-        await credential?.user?.delete();
-      } catch (_) {}
+    } catch (e, stack) {
+      print('❌ SIGNUP ERROR: $e');
+      print(stack);
 
       state = state.copyWith(
         status: SignupStatus.error,
-        errorMessage: 'Account creation failed. Please try again.',
+        errorMessage: e.toString(),
       );
     }
   }
@@ -80,5 +64,6 @@ class SignupNotifier extends StateNotifier<SignupState> {
 
 final signupProvider =
 StateNotifierProvider<SignupNotifier, SignupState>((ref) {
-  return SignupNotifier();
+  final authRepo = ref.read(authRepositoryProvider);
+  return SignupNotifier(authRepo);
 });
