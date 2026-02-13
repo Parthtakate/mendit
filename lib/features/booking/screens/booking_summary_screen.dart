@@ -56,7 +56,6 @@ class _BookingSummaryScreenState
       },
     );
   }
-  git status
 
   @override
   Widget build(BuildContext context) {
