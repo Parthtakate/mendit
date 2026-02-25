@@ -56,57 +56,46 @@ class BookingService {
     );
     final requestedEndUtc = requestedStartUtc.add(_slotDuration);
 
-    // ------------------------------------------------------------
-    // STEP 1: Conflict check (outside transaction)
-    // ------------------------------------------------------------
-    final existingSnapshot = await _firestore
+    final newBookingRef = _firestore.collection('bookings').doc();
+    final conflictQuery = _firestore
         .collection('bookings')
         .where('userId', isEqualTo: user.uid)
-        .where(
-      'date',
-      isEqualTo: Timestamp.fromDate(normalizedDate),
-    )
+        .where('date', isEqualTo: Timestamp.fromDate(normalizedDate))
         .where('status', whereIn: const [
       'pending',
       'accepted',
       'in_progress',
-    ])
-        .get();
-
-    for (final doc in existingSnapshot.docs) {
-      final data = doc.data();
-
-      // ✅ Backward-compatible hour/minute read
-      final int existingHour = data['hour'] ??
-          (data['time'] != null ? data['time']['hour'] as int : 0);
-
-      final int existingMinute = data['minute'] ??
-          (data['time'] != null ? data['time']['minute'] as int : 0);
-
-      final existingStartUtc = DateTime.utc(
-        normalizedDate.year,
-        normalizedDate.month,
-        normalizedDate.day,
-        existingHour,
-        existingMinute,
-      );
-      final existingEndUtc = existingStartUtc.add(_slotDuration);
-
-      final overlaps =
-          requestedStartUtc.isBefore(existingEndUtc) &&
-              requestedEndUtc.isAfter(existingStartUtc);
-
-      if (overlaps) {
-        throw BookingTimeConflictException();
-      }
-    }
-
-    // ------------------------------------------------------------
-    // STEP 2: Atomic write
-    // ------------------------------------------------------------
-    final newBookingRef = _firestore.collection('bookings').doc();
+    ]);
 
     await _firestore.runTransaction((transaction) async {
+      final existingSnapshot = await conflictQuery.get();
+
+      for (final doc in existingSnapshot.docs) {
+        final data = doc.data();
+
+        final int existingHour = data['hour'] ??
+            (data['time'] != null ? (data['time'] as Map)['hour'] as int : 0);
+        final int existingMinute = data['minute'] ??
+            (data['time'] != null ? (data['time'] as Map)['minute'] as int : 0);
+
+        final existingStartUtc = DateTime.utc(
+          normalizedDate.year,
+          normalizedDate.month,
+          normalizedDate.day,
+          existingHour,
+          existingMinute,
+        );
+        final existingEndUtc = existingStartUtc.add(_slotDuration);
+
+        final overlaps =
+            requestedStartUtc.isBefore(existingEndUtc) &&
+                requestedEndUtc.isAfter(existingStartUtc);
+
+        if (overlaps) {
+          throw BookingTimeConflictException();
+        }
+      }
+
       transaction.set(newBookingRef, {
         'userId': user.uid,
         'serviceId': serviceId,

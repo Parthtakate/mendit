@@ -34,7 +34,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     if (user == null) return;
 
     final doc =
-    await FirebaseFirestore.instance.collection('user').doc(user.uid).get();
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
 
     final loc = doc.data()?['location'];
     if (loc == null) return;
@@ -50,7 +50,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    await FirebaseFirestore.instance.collection('user').doc(user.uid).set(
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
       {
         'location': {
           'latitude': lat,
@@ -85,7 +85,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     if (user == null) return 'there';
 
     final doc =
-    await FirebaseFirestore.instance.collection('user').doc(user.uid).get();
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
 
     return doc.data()?['name'] ?? 'there';
   }

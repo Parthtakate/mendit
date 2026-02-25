@@ -34,6 +34,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text.trim(),
+      role: _selectedRoleIntent,
     );
   }
 

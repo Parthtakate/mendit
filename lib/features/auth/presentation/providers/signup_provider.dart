@@ -34,6 +34,7 @@ class SignupNotifier extends StateNotifier<SignupState> {
     required String name,
     required String email,
     required String password,
+    required String role,
   }) async {
     state = state.copyWith(status: SignupStatus.loading);
 
@@ -42,17 +43,14 @@ class SignupNotifier extends StateNotifier<SignupState> {
         name: name,
         email: email,
         password: password,
-        role: 'user', // 🔒 enforced default
+        role: role,
       );
 
       state = state.copyWith(status: SignupStatus.success);
-    } catch (e, stack) {
-      print('❌ SIGNUP ERROR: $e');
-      print(stack);
-
+    } catch (e) {
       state = state.copyWith(
         status: SignupStatus.error,
-        errorMessage: e.toString(),
+        errorMessage: e.toString().replaceFirst('Exception: ', ''),
       );
     }
   }

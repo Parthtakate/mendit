@@ -238,7 +238,7 @@ class _LogoutButton extends StatelessWidget {
       onPressed: () async {
         await FirebaseAuth.instance.signOut();
         if (context.mounted) {
-          Navigator.of(context).popUntil((route) => route.isFirst);
+          await FirebaseAuth.instance.signOut();
         }
       },
       child: const Text(

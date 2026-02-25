@@ -14,7 +14,7 @@ class ProviderOnboardingScreen extends StatefulWidget {
 
 class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
   final _formKey = GlobalKey<FormState>();
-
+  final _cityController = TextEditingController();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
 
@@ -30,10 +30,12 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
     'Cleaning',
   ];
 
+
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _cityController.dispose();
     super.dispose();
   }
 
@@ -55,6 +57,7 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
         'name': _nameController.text.trim(),
         'phone': _phoneController.text.trim(),
         'serviceType': _selectedService,
+        'address': _cityController.text.trim().toLowerCase(),
         'isAvailable': false,
         'rating': 0,
         'totalJobs': 0,
@@ -136,6 +139,18 @@ class _ProviderOnboardingScreenState extends State<ProviderOnboardingScreen> {
 
               _label("Service Type"),
               _serviceDropdown(),
+
+              const SizedBox(height: 16),
+
+              _label("City"),
+              _textField(
+                controller: _cityController,
+                hint: "Enter your city (e.g. Pune)",
+                icon: Icons.location_city,
+                validator: (v) =>
+                v == null || v.trim().isEmpty ? 'City required' : null,
+              ),
+
               const SizedBox(height: 30),
 
               SizedBox(
